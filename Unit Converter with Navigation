@@ -1,0 +1,396 @@
+
+import 'package:flutter/material.dart';
+
+void main() {
+  // Test conversion functions
+  assert(convertLength(1, 'Meter', 'Kilometer') == 0.001);
+  assert(convertWeight(1000, 'Gram', 'Kilogram') == 1);
+  assert(convertTemperature(0, 'Celsius', 'Fahrenheit') == 32);
+  assert(convertTemperature(100, 'Celsius', 'Fahrenheit') == 212);
+
+  runApp(const UnitConverterApp());
+}
+
+// Conversion functions
+
+double convertLength(double value, String from, String to) {
+  const units = {
+    'Meter': 1.0,
+    'Kilometer': 1000.0,
+    'Centimeter': 0.01,
+    'Mile': 1609.344,
+    'Foot': 0.3048,
+  };
+
+  return value * units[from]! / units[to]!;
+}
+
+double convertWeight(double value, String from, String to) {
+  const units = {
+    'Gram': 1.0,
+    'Kilogram': 1000.0,
+    'Milligram': 0.001,
+    'Pound': 453.59237,
+  };
+
+  return value * units[from]! / units[to]!;
+}
+
+double convertTemperature(double value, String from, String to) {
+  // Convert input to Celsius
+  double celsius;
+
+  switch (from) {
+    case 'Fahrenheit':
+      celsius = (value - 32) * 5 / 9;
+      break;
+    case 'Kelvin':
+      celsius = value - 273.15;
+      break;
+    default:
+      celsius = value;
+  }
+
+  // Convert Celsius to target unit
+  switch (to) {
+    case 'Fahrenheit':
+      return celsius * 9 / 5 + 32;
+    case 'Kelvin':
+      return celsius + 273.15;
+    default:
+      return celsius;
+  }
+}
+
+// Converter category model
+
+class ConverterType {
+  final String title;
+  final IconData icon;
+  final List<String> units;
+
+  const ConverterType({
+    required this.title,
+    required this.icon,
+    required this.units,
+  });
+}
+
+const converterTypes = [
+  ConverterType(
+    title: 'Length Converter',
+    icon: Icons.straighten,
+    units: ['Meter', 'Kilometer', 'Centimeter', 'Mile', 'Foot'],
+  ),
+  ConverterType(
+    title: 'Weight Converter',
+    icon: Icons.monitor_weight,
+    units: ['Gram', 'Kilogram', 'Milligram', 'Pound'],
+  ),
+  ConverterType(
+    title: 'Temperature Converter',
+    icon: Icons.thermostat,
+    units: ['Celsius', 'Fahrenheit', 'Kelvin'],
+  ),
+];
+
+// Main application
+
+class UnitConverterApp extends StatelessWidget {
+  const UnitConverterApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorSchemeSeed: Colors.indigo,
+        useMaterial3: true,
+      ),
+      home: const HomeScreen(),
+    );
+  }
+}
+
+// Home screen
+
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF2F4FA),
+      appBar: AppBar(
+        title: const Text('Unit Converter'),
+        centerTitle: true,
+        backgroundColor: Colors.indigo,
+        foregroundColor: Colors.white,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          const Text(
+            'Choose a Converter',
+            style: TextStyle(
+              fontSize: 23,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          ...converterTypes.map((type) {
+            return Card(
+              margin: const EdgeInsets.only(bottom: 15),
+              child: ListTile(
+                contentPadding: const EdgeInsets.all(16),
+                leading: CircleAvatar(
+                  backgroundColor: Colors.indigo.shade50,
+                  child: Icon(
+                    type.icon,
+                    color: Colors.indigo,
+                  ),
+                ),
+                title: Text(
+                  type.title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                subtitle: const Text('Tap to convert units'),
+                trailing: const Icon(Icons.arrow_forward_ios),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          ConverterScreen(type: type),
+                    ),
+                  );
+                },
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+}
+
+// Reusable converter screen
+
+class ConverterScreen extends StatefulWidget {
+  final ConverterType type;
+
+  const ConverterScreen({
+    super.key,
+    required this.type,
+  });
+
+  @override
+  State<ConverterScreen> createState() => _ConverterScreenState();
+}
+
+class _ConverterScreenState extends State<ConverterScreen> {
+  final TextEditingController controller =
+      TextEditingController(text: '1');
+
+  late String fromUnit;
+  late String toUnit;
+
+  @override
+  void initState() {
+    super.initState();
+    fromUnit = widget.type.units.first;
+    toUnit = widget.type.units[1];
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  double get result {
+    final value = double.tryParse(controller.text) ?? 0;
+
+    switch (widget.type.title) {
+      case 'Length Converter':
+        return convertLength(value, fromUnit, toUnit);
+      case 'Weight Converter':
+        return convertWeight(value, fromUnit, toUnit);
+      default:
+        return convertTemperature(value, fromUnit, toUnit);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF2F4FA),
+      appBar: AppBar(
+        title: Text(widget.type.title),
+        backgroundColor: Colors.indigo,
+        foregroundColor: Colors.white,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            const SizedBox(height: 20),
+
+            Icon(
+              widget.type.icon,
+              size: 65,
+              color: Colors.indigo,
+            ),
+
+            const SizedBox(height: 25),
+
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Enter Value',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 10),
+
+            TextField(
+              controller: controller,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+                signed: true,
+              ),
+              decoration: InputDecoration(
+                hintText: 'Enter a number',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                filled: true,
+                fillColor: Colors.white,
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+
+            const SizedBox(height: 25),
+
+            // From unit dropdown
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'From Unit',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+
+            DropdownButtonFormField<String>(
+              value: fromUnit,
+              decoration: const InputDecoration(
+                filled: true,
+                fillColor: Colors.white,
+              ),
+              items: widget.type.units.map((unit) {
+                return DropdownMenuItem(
+                  value: unit,
+                  child: Text(unit),
+                );
+              }).toList(),
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() {
+                    fromUnit = value;
+                  });
+                }
+              },
+            ),
+
+            const SizedBox(height: 20),
+
+            const Icon(
+              Icons.swap_vert,
+              size: 35,
+              color: Colors.indigo,
+            ),
+
+            const SizedBox(height: 20),
+
+            // To unit dropdown
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'To Unit',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+
+            DropdownButtonFormField<String>(
+              value: toUnit,
+              decoration: const InputDecoration(
+                filled: true,
+                fillColor: Colors.white,
+              ),
+              items: widget.type.units.map((unit) {
+                return DropdownMenuItem(
+                  value: unit,
+                  child: Text(unit),
+                );
+              }).toList(),
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() {
+                    toUnit = value;
+                  });
+                }
+              },
+            ),
+
+            const SizedBox(height: 30),
+
+            // Conversion result
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(25),
+              decoration: BoxDecoration(
+                color: Colors.indigo,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Column(
+                children: [
+                  const Text(
+                    'Converted Result',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    result.toStringAsFixed(2),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 30,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    toUnit,
+                    style: const TextStyle(
+                      color: Colors.white70,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
